@@ -113,9 +113,8 @@ forge doc --serve --port 4000
 
 ---
 
-## ⚠️ Security Notes & Future Improvements
+## Future Improvements
 
-* **Access Control on `NFTtoken.sol`**: Ensure `safeMint` and `setTokenURI` in `NFTtoken.sol` are restricted (e.g., via `onlyOwner` or a `MINTER_ROLE`) before deploying to a live network so only `NFTAPP` can mint tickets.
 * **Pull-over-Push Payments**: Consider migrating seller payouts in `buyResellTicket` to a withdrawal pattern (`pendingWithdrawals`) so smart contract wallets that reject direct ETH transfers cannot block secondary sales.
 
 
