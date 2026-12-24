@@ -24,6 +24,8 @@ contract NFTAPPTest is Test {
     function setUp() public{
         nftToken = new NFTtoken(name, symbol);
         nftApp = new NFTAPP(admin, maxSeat, nftToken, priceGeneral,priceExecutive,priceVIP);
+
+        nftToken.transferOwnership(address(nftApp));
     }
 
     function testNFTSuccessDeployed() external view{

@@ -125,7 +125,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable{
         uint256 TotalResellPrice =  comissionForResell + zonePrice[zone_];
         
         // CEI PATTERN
-        require(msg.value >= TotalResellPrice, "Not enough ether");
+        require(msg.value == TotalResellPrice, "Not enough ether");
 
          // 2. 15% commission for the contract owner and remaining funds for the seller
         uint256 ownerComission = calculatePercentage(TotalResellPrice,ownerFeePercetage);
@@ -153,6 +153,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable{
     function redeemTicket(uint256 seatNumber_) external {
         require(!isAvaliableSeat(seatNumber_), "seat must have a owner");
         require(nftToken.getOwnerOf(seatNumber_) == msg.sender, "You must be the owner");
+        require(!checkIn[seatNumber_], "Seat Already changed");
         checkIn[seatNumber_] = true;
 
         emit redeemTicketEvent(msg.sender,seatNumber_, true);
