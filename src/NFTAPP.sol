@@ -19,6 +19,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable{
     mapping(uint256 => bool)  public resell;
     mapping(uint256 => bool)  public checkIn;
     mapping(uint256 => Zone) public seatZone;
+    mapping(uint256 => uint256) public originalPrice;
 
     // Event
     event buyTicketEvent(address user, string ticketText);
@@ -47,13 +48,15 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable{
         // CEI Patterns
         // 1 - Validation(Check)
         require(seatNumber_> 0 && seatNumber_ <= maxSeat, "Max seat limit");
-        require(msg.value >= ticketPrice, "not enough money");
-        require(isAvaliableSeat(seatNumber_), "not available");
+        require(msg.value == ticketPrice, "Incorrect amount");
+        require(_isAvaliableSeat(seatNumber_), "not available");
+        _verifySeatZone(zone_,seatNumber_);
 
         // 2 - Effects
         resell[seatNumber_] =  false;
         checkIn[seatNumber_] = false;
-        seatZone[seatNumber_] = zone_;
+        originalPrice[seatNumber_] = ticketPrice;
+
         string memory nameZone = getZoneText(zone_);
 
         string memory ticketText = string(
@@ -88,7 +91,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable{
     /// @param numberSeat_ The unique seat number of the ticket to list or unlist for resale.
     /// @param isForSale True to list the ticket for resale, false to remove it from resale
     function setResellTicket(uint256 numberSeat_, bool isForSale) external{
-        require(!isAvaliableSeat(numberSeat_), "Available seat");
+        require(!_isAvaliableSeat(numberSeat_), "Available seat");
         require(msg.sender == nftToken.getOwnerOf(numberSeat_), "Not the owner");
 
         resell[numberSeat_] = isForSale;
@@ -112,23 +115,24 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable{
     function buyResellTicket(uint256 seatNumber_) external payable whenNotPaused nonReentrant{
         require(seatNumber_> 0 && seatNumber_ <= maxSeat, "Max seat limit");
         require(!checkIn[seatNumber_], "Ticket already redeemed");
-        require(!isAvaliableSeat(seatNumber_), "seat must have a owner");
+        require(!_isAvaliableSeat(seatNumber_), "seat must have a owner");
         require(resell[seatNumber_], "Not for sale");
         
-        Zone zone_ = seatZone[seatNumber_];
+        
         uint256 resellFeePercetage = 5;
         uint256 ownerFeePercetage = 15;
+        uint256 ticketPrice = originalPrice[seatNumber_];
 
 
         // 1. Resell price: base price + 5% markup
-        uint256 comissionForResell = calculatePercentage(zonePrice[zone_],resellFeePercetage);
-        uint256 TotalResellPrice =  comissionForResell + zonePrice[zone_];
+        uint256 comissionForResell = _calculatePercentage(ticketPrice,resellFeePercetage);
+        uint256 TotalResellPrice =  comissionForResell + ticketPrice;
         
         // CEI PATTERN
-        require(msg.value == TotalResellPrice, "Not enough ether");
+        require(msg.value == TotalResellPrice, "Incorrect amount");
 
          // 2. 15% commission for the contract owner and remaining funds for the seller
-        uint256 ownerComission = calculatePercentage(TotalResellPrice,ownerFeePercetage);
+        uint256 ownerComission = _calculatePercentage(TotalResellPrice,ownerFeePercetage);
         uint256 sellerProceeds = TotalResellPrice - ownerComission;
 
         // 3. Effects: disable resell status before external interactions
@@ -151,7 +155,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable{
     /// before updating state.
     /// @param seatNumber_ The unique number of the seat being redeemed.
     function redeemTicket(uint256 seatNumber_) external {
-        require(!isAvaliableSeat(seatNumber_), "seat must have a owner");
+        require(!_isAvaliableSeat(seatNumber_), "seat must have a owner");
         require(nftToken.getOwnerOf(seatNumber_) == msg.sender, "You must be the owner");
         require(!checkIn[seatNumber_], "Seat Already changed");
         checkIn[seatNumber_] = true;
@@ -180,7 +184,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable{
     /// @dev Queries the NFT contract and returns true if the token has no owner (address(0)).
     /// @param tokenID The unique seat number (token ID) to check.
     /// @return True if the seat has not been minted/owned yet, false otherwise.
-    function isAvaliableSeat(uint256 tokenID) internal view returns(bool) {
+    function _isAvaliableSeat(uint256 tokenID) internal view returns(bool) {
         return nftToken.getOwnerOf(tokenID) == address(0);
     }
 
@@ -189,7 +193,18 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable{
     /// @param amount_ The base value to calculate the percentage from.
     /// @param percentage_ The percentage rate to apply (e.g., 5 for 5%, 15 for 15%).
     /// @return The calculated percentage amount.
-    function calculatePercentage(uint256 amount_, uint256 percentage_) internal pure returns(uint256){
+    function _calculatePercentage(uint256 amount_, uint256 percentage_) internal pure returns(uint256){
         return (amount_ * percentage_) / 100;
+    }
+
+
+    function _verifySeatZone(Zone zone_, uint256 numberSeat_) internal pure{
+       if((zone_ == Zone.VIP) && (numberSeat_ > 20)){
+            revert("Incorrect VIP seatZone");
+        }else if((zone_ == Zone.Executive) && (numberSeat_ > 50 || numberSeat_ <=20)){
+            revert("Incorrect Executive seatZone");
+        }else if((zone_ == Zone.General) && (numberSeat_ <= 50)){
+           revert("Incorrect General seatZone");
+        }
     }
 }

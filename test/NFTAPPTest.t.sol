@@ -71,7 +71,7 @@ contract NFTAPPTest is Test {
         vm.startPrank(randomUser);
         vm.deal(randomUser, 0.01 ether);
 
-        vm.expectRevert("not enough money");
+        vm.expectRevert("Incorrect amount");
         nftApp.buyTicket(35,NFTAPP.Zone.VIP);
 
         vm.stopPrank();
@@ -81,12 +81,99 @@ contract NFTAPPTest is Test {
         vm.startPrank(randomUser);
         uint256 amount_ = 2 ether;
         vm.deal(randomUser, 100 ether);
+        uint256 numberSeat = 19;
+        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
 
-        nftApp.buyTicket{value: amount_ }(35,NFTAPP.Zone.VIP);
+        nftApp.buyTicket{value: amount_ }(numberSeat,zone);
 
         assert(randomUser.balance == 98 ether);
         assertEq(address(nftApp).balance, amount_);
         vm.stopPrank();
+    }
+
+    function testCanBuyExecutiveZone_BuyTicket() public{
+        vm.startPrank(randomUser);
+        uint256 amount_ = 1 ether;
+        vm.deal(randomUser, 100 ether);
+        uint256 numberSeat = 25;
+        NFTAPP.Zone zone = NFTAPP.Zone.Executive;
+
+        nftApp.buyTicket{value: amount_ }(numberSeat,zone);
+
+        assert(randomUser.balance == 99 ether);
+        assertEq(address(nftApp).balance, amount_);
+        vm.stopPrank();
+    }
+
+    function testCanBuyGeneralZone_BuyTicket() public{
+        vm.startPrank(randomUser);
+        uint256 amount_ = 0.5 ether;
+        vm.deal(randomUser, 100 ether);
+        uint256 numberSeat = 70;
+        NFTAPP.Zone zone = NFTAPP.Zone.General;
+
+        nftApp.buyTicket{value: amount_ }(numberSeat,zone);
+
+        assert(randomUser.balance == 99.5 ether);
+        assertEq(address(nftApp).balance, amount_);
+        vm.stopPrank();
+    }
+
+    function testCanNotBuyExecutiveZoneWithIncorrectSeat_BuyTicket() public{
+        vm.startPrank(randomUser);
+        uint256 amount_ = 1 ether;
+        vm.deal(randomUser, 100 ether);
+        uint256 numberSeat = 70;
+        NFTAPP.Zone zone = NFTAPP.Zone.Executive;
+
+        vm.expectRevert("Incorrect Executive seatZone");
+        nftApp.buyTicket{value: amount_ }(numberSeat,zone);
+        
+        vm.stopPrank();
+    }
+
+    function testCanNotBuyVIPZoneWithIncorrectSeat_BuyTicket() public{
+        vm.startPrank(randomUser);
+        uint256 amount_ = 2 ether;
+        vm.deal(randomUser, 100 ether);
+        uint256 numberSeat = 70;
+        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+
+        vm.expectRevert("Incorrect VIP seatZone");
+        nftApp.buyTicket{value: amount_ }(numberSeat,zone);
+        
+        vm.stopPrank();
+    }
+
+    function testCanNotBuyGeneralZoneWithIncorrectSeat_BuyTicket() public{
+        vm.startPrank(randomUser);
+        uint256 amount_ = 0.5 ether;
+        vm.deal(randomUser, 100 ether);
+        uint256 numberSeat = 5;
+        NFTAPP.Zone zone = NFTAPP.Zone.General;
+
+        vm.expectRevert("Incorrect General seatZone");
+        nftApp.buyTicket{value: amount_ }(numberSeat,zone);
+        
+        vm.stopPrank();
+    }
+
+    
+    function testBuyTicketWithNonExistentZone_BuyTicket() public {
+       uint256 numberSeat = 10;
+       uint256 amount_ = priceVIP;
+       uint8 invalidZone = 3; // Solo existen 0 (General), 1 (Executive) y 2 (VIP)
+
+       vm.prank(randomUser);
+       vm.deal(randomUser,100 ether);
+       // Le indicamos a Foundry que la siguiente llamada DEBE fallar
+       vm.expectRevert(); 
+    
+       // Codificamos la firma exacta de tu función usando uint8 en lugar del enum
+       (bool success, ) = address(nftApp).call{value: amount_}(
+           abi.encodeWithSignature("buyTicket(uint256,uint8)", numberSeat, invalidZone)
+       );
+
     }
     
     function testCanNotExceedMaxSeat_buyTicket() public{
@@ -103,7 +190,7 @@ contract NFTAPPTest is Test {
     function testCanNotBuyTwoTimeSameTicket_buyTicket() public{
         vm.startPrank(randomUser);
         vm.deal(randomUser, 100 ether);
-        uint256 numberSeat_ = 35; 
+        uint256 numberSeat_ = 19; 
         NFTAPP.Zone zone = NFTAPP.Zone.VIP;
 
         nftApp.buyTicket{value: 2 ether }(numberSeat_,zone);
@@ -119,8 +206,11 @@ contract NFTAPPTest is Test {
         // 1 - Buy a ticket
         vm.startPrank(randomUser);
         vm.deal(randomUser, 100 ether);
+        uint256 numberSeat_ = 19; 
+        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
 
-        nftApp.buyTicket{value: 2 ether }(35,NFTAPP.Zone.VIP);
+
+        nftApp.buyTicket{value: 2 ether }(numberSeat_,zone);
 
         assert(randomUser.balance == 98 ether);
         assertEq(address(nftApp).balance, 2 ether);
@@ -152,18 +242,19 @@ contract NFTAPPTest is Test {
         vm.startPrank(randomUser);
         
         uint256 amount_ = 2 ether;
-        uint256 numberSeat_ = 35; 
+        uint256 numberSeat_ = 19; 
+        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
 
         vm.deal(randomUser, 100 ether);
 
-        nftApp.buyTicket{value: amount_ }(numberSeat_,NFTAPP.Zone.VIP);
+        nftApp.buyTicket{value: amount_ }(numberSeat_,zone);
 
         assert(randomUser.balance == 98 ether);
         assertEq(address(nftApp).balance, amount_);
         vm.stopPrank();
 
         vm.expectRevert("Not the owner");
-        nftApp.setResellTicket(35,true);
+        nftApp.setResellTicket(numberSeat_,true);
     }
 
     function testCanChange_resellTicket() public{
@@ -172,11 +263,12 @@ contract NFTAPPTest is Test {
         vm.startPrank(randomUser);
         
         uint256 amount_ = 2 ether;
-        uint256 numberSeat_ = 35; 
+        uint256 numberSeat_ = 19;
+        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
 
         vm.deal(randomUser, 100 ether);
 
-        nftApp.buyTicket{value: amount_ }(numberSeat_,NFTAPP.Zone.VIP);
+        nftApp.buyTicket{value: amount_ }(numberSeat_,zone);
 
         assert(randomUser.balance == 98 ether);
         assertEq(address(nftApp).balance, amount_);
@@ -211,7 +303,7 @@ contract NFTAPPTest is Test {
         
         vm.startPrank(randomUser);
         
-        uint256 numberSeat = 35;
+        uint256 numberSeat = 18;
         uint256 amount_ = 2 ether;
         NFTAPP.Zone zone = NFTAPP.Zone.VIP;
 
@@ -234,7 +326,7 @@ contract NFTAPPTest is Test {
         vm.startPrank(randomUser);
         
         uint256 amount_ = 2 ether;
-        uint256 numberSeat = 35;
+        uint256 numberSeat = 15;
         NFTAPP.Zone zone = NFTAPP.Zone.VIP;
 
         vm.deal(randomUser, 2 ether);
@@ -245,7 +337,7 @@ contract NFTAPPTest is Test {
         nftApp.setResellTicket(numberSeat, true);
 
         // 3 - Buy a resell Ticket
-        vm.expectRevert("Not enough ether");
+        vm.expectRevert("Incorrect amount");
         nftApp.buyResellTicket(numberSeat);
         vm.stopPrank();
     }
@@ -256,7 +348,7 @@ contract NFTAPPTest is Test {
         vm.startPrank(sellerUser);
         
         uint256 amount_ = 2 ether;
-        uint256 numberSeat = 35;
+        uint256 numberSeat = 15;
         NFTAPP.Zone zone = NFTAPP.Zone.VIP;
         
         vm.deal(sellerUser, 98 ether);
@@ -292,10 +384,11 @@ contract NFTAPPTest is Test {
         vm.startPrank(randomUser);
         
         uint256 amount_ = 2 ether;
-        uint256 seatNumber_ = 35;
+        uint256 seatNumber_ = 19;
         vm.deal(randomUser, 100 ether);
+        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
 
-        nftApp.buyTicket{value: amount_ }(seatNumber_,NFTAPP.Zone.VIP);
+        nftApp.buyTicket{value: amount_ }(seatNumber_,zone);
 
         assert(randomUser.balance == 98 ether);
         assertEq(address(nftApp).balance, amount_);
@@ -309,7 +402,6 @@ contract NFTAPPTest is Test {
         assertTrue(AfterRedeemTicket);
 
         // 3 -  Buy a Re-sale Ticket
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
         uint256 resellPrice = 2.1 ether;
 
         vm.expectRevert("Ticket already redeemed");
@@ -324,10 +416,11 @@ contract NFTAPPTest is Test {
         vm.startPrank(randomUser);
         
         uint256 amount_ = 2 ether;
-        uint256 seatNumber_ = 35;
+        uint256 seatNumber_ = 19;
         vm.deal(randomUser, 100 ether);
+        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
 
-        nftApp.buyTicket{value: amount_ }(seatNumber_,NFTAPP.Zone.VIP);
+        nftApp.buyTicket{value: amount_ }(seatNumber_,zone);
 
         assert(randomUser.balance == 98 ether);
         assertEq(address(nftApp).balance, amount_);
@@ -343,16 +436,40 @@ contract NFTAPPTest is Test {
         vm.stopPrank();       
     }
 
+    function testCanNotRedeemSameTicket_redeemTicket() public {
+        
+        // 1- Buying a ticket
+        vm.startPrank(randomUser);
+        
+        uint256 amount_ = 2 ether;
+        uint256 seatNumber_ = 19;
+        vm.deal(randomUser, 100 ether);
+        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+
+        nftApp.buyTicket{value: amount_ }(seatNumber_,zone);
+
+        assert(randomUser.balance == 98 ether);
+        assertEq(address(nftApp).balance, amount_);
+        
+        // 2- Redeem ticket
+        nftApp.redeemTicket(seatNumber_);
+
+        vm.expectRevert("Seat Already changed");
+        nftApp.redeemTicket(seatNumber_);
+        vm.stopPrank();       
+    }
+
     function testCanNotRedeemTicketWithNewUser_redeemTicket() public {
         
         // 1- Buying a ticket
         vm.startPrank(randomUser);
         
         uint256 amount_ = 2 ether;
-        uint256 seatNumber_ = 35;
+        uint256 seatNumber_ = 19;
         vm.deal(randomUser, 100 ether);
+        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
 
-        nftApp.buyTicket{value: amount_ }(seatNumber_,NFTAPP.Zone.VIP);
+        nftApp.buyTicket{value: amount_ }(seatNumber_,zone);
 
         assert(randomUser.balance == 98 ether);
         assertEq(address(nftApp).balance, amount_);
@@ -405,7 +522,6 @@ contract NFTAPPTest is Test {
 
         vm.deal(admin, 100 ether);
         uint256 numberSeat_ = 35; 
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
         vm.expectRevert(Pausable.EnforcedPause.selector);
         nftApp.buyResellTicket{value: 2 ether }(numberSeat_);
         vm.stopPrank();
@@ -421,8 +537,10 @@ contract NFTAPPTest is Test {
         
         uint256 amount_ = 2 ether;
         vm.deal(randomUser, 100 ether);
+        uint256 numberSeat = 19;
+        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
 
-        nftApp.buyTicket{value: amount_ }(35,NFTAPP.Zone.VIP);
+        nftApp.buyTicket{value: amount_ }(numberSeat,zone);
 
         assert(randomUser.balance == 98 ether);
         assertEq(address(nftApp).balance, amount_);
@@ -440,7 +558,7 @@ contract NFTAPPTest is Test {
         vm.startPrank(sellerUser);
         
         uint256 amount_ = 2 ether;
-        uint256 numberSeat = 35;
+        uint256 numberSeat = 19;
         NFTAPP.Zone zone = NFTAPP.Zone.VIP;
         
         vm.deal(sellerUser, 98 ether);
