@@ -342,18 +342,17 @@ contract NFTAPPTest is Test {
         vm.deal(sellerUser, 98 ether);
 
         nftApp.buyTicket{value: amount_}(numberSeat, zone);
-
         // 2- Set to true for the resale process.
         nftApp.setResellTicket(numberSeat, true);
 
         // 3 - Approve for the transfer of seat ownership.
         nftToken.approve(address(nftApp), numberSeat);
-
         vm.stopPrank();
 
         vm.startPrank(randomUser);
         vm.deal(randomUser, 10 ether);
         uint256 resellPrice = 2.1 ether;
+        address firstSellerOwner = nftToken.getOwnerOf(numberSeat);
 
         // 4 - Buy a re-sale Ticket
         nftApp.buyResellTicket{value: resellPrice}(numberSeat);
@@ -363,8 +362,10 @@ contract NFTAPPTest is Test {
         assertEq(nftToken.getOwnerOf(numberSeat), randomUser);
         (bool resell,,,) = nftApp.tickets(numberSeat);
         assertFalse(resell);
-        assertEq(sellerUser.balance, 97.785 ether);
-        assert(address(nftApp).balance == 2.315 ether);
+        assertEq(sellerUser.balance, 96 ether);
+        assert(nftApp.ownerBalance() == 2.315 ether);
+        assert(address(nftApp).balance == 4.1 ether);
+        assert(nftApp.sellerBalance(firstSellerOwner) == 1.785 ether);
     }
 
     function testCanNotResellWithCheckingAlready_buyResellTicket() public {
@@ -477,7 +478,7 @@ contract NFTAPPTest is Test {
         nftApp.redeemTicket(35);
     }
 
-    function testRevertWhenWithdrawFails() public {
+    function testRevertWhenWithdrawFailsZeroEtherInContract_withDrawEther() public {
         vm.deal(address(nftApp), 1 ether);
         RejectEther badOwner = new RejectEther();
 
@@ -488,7 +489,43 @@ contract NFTAPPTest is Test {
 
         // 2. Now badOwner is the owner and can call withDrawEther()
         vm.prank(address(badOwner));
+        vm.expectRevert(NFTAPP.IncorrectAmount.selector);
+        nftApp.withDrawEther();
+    }
+
+    function testRevertWhenWithdrawFails_withDrawEther() public {
+        vm.startPrank(randomUser);
+        uint256 amount_ = 0.5 ether;
+        vm.deal(randomUser, 100 ether);
+        uint256 numberSeat = 70;
+        NFTAPP.Zone zone = NFTAPP.Zone.General;
+
+        nftApp.buyTicket{value: amount_}(numberSeat, zone);
+
+        assert(randomUser.balance == 99.5 ether);
+        assertEq(address(nftApp).balance, amount_);
+        vm.stopPrank();
+
+        RejectEther badOwner = new RejectEther();
+
+        // 1. Check who the current owner is and prank with that account
+        address currentOwner = nftApp.owner();
+
+        vm.prank(currentOwner);
+        nftApp.transferOwnership(address(badOwner));
+
+        // 2. Now badOwner is the owner and can call withDrawEther()
+        vm.prank(address(badOwner));
         vm.expectRevert(NFTAPP.TransferFail.selector);
+        nftApp.withDrawEther();
+    }
+
+    function testRevertWhenWithdrawFailsNotOwner_withDrawEther() public {
+        RejectEther badOwner = new RejectEther();
+
+        //1 Now badOwner is the owner and can call withDrawEther()
+        vm.prank(address(badOwner));
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(badOwner)));
         nftApp.withDrawEther();
     }
 
@@ -564,6 +601,7 @@ contract NFTAPPTest is Test {
         vm.deal(randomUser, 10 ether);
         uint256 resellPrice = 2.1 ether;
 
+        address firstSellerOwner = nftToken.getOwnerOf(numberSeat);
         // 4 - Buy a re-sale Ticket
         nftApp.buyResellTicket{value: resellPrice}(numberSeat);
         vm.stopPrank();
@@ -572,7 +610,101 @@ contract NFTAPPTest is Test {
         assertEq(nftToken.getOwnerOf(numberSeat), randomUser);
         (bool resell,,,) = nftApp.tickets(numberSeat);
         assertFalse(resell);
-        assertEq(sellerUser.balance, 97.785 ether);
-        assert(address(nftApp).balance == 2.315 ether);
+        assertEq(sellerUser.balance, 96 ether);
+        assert(nftApp.ownerBalance() == 2.315 ether);
+        assert(address(nftApp).balance == 4.1 ether);
+        assert(nftApp.sellerBalance(firstSellerOwner) == 1.785 ether);
+    }
+
+    function testIncorrectBalance_withDrawEtherSellerUser() public {
+        vm.expectRevert(NFTAPP.IncorrectAmount.selector);
+        nftApp.withDrawEtherSellerUser();
+    }
+
+    function testCanCorrectlyWithDraw_withDrawEtherSellerUser() public {
+        // 1 - Buy a Ticket
+        vm.startPrank(sellerUser);
+
+        uint256 amount_ = 2 ether;
+        uint256 numberSeat = 15;
+        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+
+        vm.deal(sellerUser, 98 ether);
+
+        nftApp.buyTicket{value: amount_}(numberSeat, zone);
+        // 2- Set to true for the resale process.
+        nftApp.setResellTicket(numberSeat, true);
+
+        // 3 - Approve for the transfer of seat ownership.
+        nftToken.approve(address(nftApp), numberSeat);
+        vm.stopPrank();
+
+        vm.startPrank(randomUser);
+        vm.deal(randomUser, 10 ether);
+        uint256 resellPrice = 2.1 ether;
+        address firstSellerOwner = nftToken.getOwnerOf(numberSeat);
+
+        // 4 - Buy a re-sale Ticket
+        nftApp.buyResellTicket{value: resellPrice}(numberSeat);
+        vm.stopPrank();
+
+        // 5 - Assertions (Verificaciones)
+        assertEq(nftToken.getOwnerOf(numberSeat), randomUser);
+        (bool resell,,,) = nftApp.tickets(numberSeat);
+        assertFalse(resell);
+        assertEq(sellerUser.balance, 96 ether);
+        assert(nftApp.ownerBalance() == 2.315 ether);
+        assert(address(nftApp).balance == 4.1 ether);
+        assert(nftApp.sellerBalance(firstSellerOwner) == 1.785 ether);
+
+        // 6 . WithDrawEther
+        vm.startPrank(firstSellerOwner);
+
+        uint256 beforeSellerUserBalance = nftApp.sellerBalance(firstSellerOwner);
+        nftApp.withDrawEtherSellerUser();
+        uint256 AfterSellerUserBalance = nftApp.sellerBalance(firstSellerOwner);
+
+        assert(beforeSellerUserBalance == 1.785 ether);
+        assert(AfterSellerUserBalance == 0);
+        assertEq(address(nftApp).balance, 2.315 ether);
+        assertEq(nftApp.ownerBalance(), 2.315 ether);
+        vm.stopPrank();
+    }
+
+    function testFuzz_buyTicket(address user, uint256 seatNumber) public {
+        // 1. Filtrar direcciones inválidas
+        vm.assume(user != address(0));
+        vm.assume(user != address(nftApp));
+        vm.assume(user.code.length == 0);
+
+        // 2. Acotar el asiento entre 1 y 100
+        seatNumber = bound(seatNumber, 1, 100);
+
+        // 3. Determinar zona y precio automáticamente según el asiento
+        NFTAPP.Zone zone;
+        uint256 ticketPrice;
+
+        if (seatNumber <= 20) {
+            zone = NFTAPP.Zone.VIP;
+            ticketPrice = 2 ether;
+        } else if (seatNumber <= 50) {
+            zone = NFTAPP.Zone.Executive;
+            ticketPrice = 1 ether;
+        } else {
+            zone = NFTAPP.Zone.General;
+            ticketPrice = 0.5 ether;
+        }
+
+        // 4. Preparar saldo y ejecutar compra
+        uint256 initialUserBalance = 100 ether;
+        vm.deal(user, initialUserBalance);
+
+        vm.prank(user);
+        nftApp.buyTicket{value: ticketPrice}(seatNumber, zone);
+
+        // 5. Verificar balances
+        assertEq(user.balance, initialUserBalance - ticketPrice);
+        assertEq(address(nftApp).balance, ticketPrice);
+        assertEq(nftApp.ownerBalance(), ticketPrice);
     }
 }

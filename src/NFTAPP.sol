@@ -13,6 +13,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
     // Variable
     NFTtoken nftToken;
     uint256 public maxSeat;
+    uint256 public ownerBalance;
     enum Zone {
         General,
         Executive,
@@ -20,6 +21,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
     }
     mapping(Zone => uint256) public zonePrice;
     mapping(uint256 => ticketInfo) public tickets;
+    mapping(address => uint256) public sellerBalance;
 
     struct ticketInfo {
         bool resell;
@@ -80,11 +82,11 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
     /// @param zone_ The seating zone tier for the ticket (e.g., VIP, General).
     function buyTicket(uint256 seatNumber_, Zone zone_) external payable whenNotPaused nonReentrant {
         uint256 ticketPrice = zonePrice[zone_];
-
+        uint256 userEther = msg.value;
         // CEI Patterns
         // 1 - Validation(Check)
         require(seatNumber_ > 0 && seatNumber_ <= maxSeat, InvalidSeatNumber());
-        require(msg.value == ticketPrice, IncorrectAmount());
+        require(userEther == ticketPrice, IncorrectAmount());
         require(_isAvaliableSeat(seatNumber_), NotAvailable());
         _verifySeatZone(zone_, seatNumber_);
 
@@ -93,6 +95,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
         tickets[seatNumber_].checkIn = false;
         tickets[seatNumber_].originalPrice = ticketPrice;
         tickets[seatNumber_].seatZone = zone_;
+        ownerBalance = ownerBalance + userEther;
 
         string memory nameZone = getZoneText(zone_);
 
@@ -109,7 +112,34 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
     /// @notice Withdraws the entire Ether balance of the contract to the owner's address.
     /// @dev Restricted to the contract owner and protected against reentrancy. Reverts if the low-level transfer fails.
     function withDrawEther() external onlyOwner nonReentrant {
-        (bool sucess,) = owner().call{value: address(this).balance}("");
+        uint256 amount = ownerBalance;
+
+        //CEI Pattern
+        // 1 - Check
+        require(amount > 0, IncorrectAmount());
+
+        // 2 - Effect
+        ownerBalance = 0;
+
+        // 3 - Interaction
+        (bool sucess,) = owner().call{value: amount}("");
+        require(sucess, TransferFail());
+    }
+
+    /// @notice Withdraws the entire Ether balance of the contract to the seller's address.
+    /// @dev Restricted to the contract owner and protected against reentrancy. Reverts if the low-level transfer fails.
+    function withDrawEtherSellerUser() external nonReentrant {
+        uint256 amount = sellerBalance[msg.sender];
+
+        //CEI Pattern
+        // 1 - Check
+        require(amount > 0, IncorrectAmount());
+
+        // 2 - Effect
+        sellerBalance[msg.sender] = 0;
+
+        // 3 - Interaction
+        (bool sucess,) = msg.sender.call{value: amount}("");
         require(sucess, TransferFail());
     }
 
@@ -169,14 +199,18 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
 
         // 3. Effects: disable resell status before external interactions
         tickets[seatNumber_].resell = false;
+        ownerBalance = ownerBalance + ownerComission;
         address seller = nftToken.getOwnerOf(seatNumber_);
+        sellerBalance[seller] = sellerBalance[seller] + sellerProceeds;
 
         // 4. Interactions: transfer NFT and pay the seller
         // (The 15% ownerCommission remains automatically in this contract's balance)
         nftToken.safeTransferFrom(seller, msg.sender, seatNumber_);
 
-        (bool success,) = seller.call{value: sellerProceeds}("");
-        require(success, TransferFail());
+        /**
+         * (bool success,) = seller.call{value: sellerProceeds}("");
+         *require(success, TransferFail());
+         */
 
         emit buyResellTicketEvent(seller, msg.sender, seatNumber_, sellerProceeds, TotalResellPrice, ownerComission);
     }
