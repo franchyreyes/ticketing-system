@@ -3,12 +3,12 @@ pragma solidity 0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {BaseTest} from "../BaseTest.t.sol";
-import "../../src/NFTAPP.sol";
+import "../../src/interface/INFTAPP.sol";
 import "../mocks/RejectEther.sol";
 
 contract WithDrawEtherSellerUserTest is BaseTest {
     function testIncorrectBalance_withDrawEtherSellerUser() public {
-        vm.expectRevert(NFTAPP.IncorrectAmount.selector);
+        vm.expectRevert(INFTAPP.IncorrectAmount.selector);
         nftApp.withDrawEtherSellerUser();
     }
 
@@ -18,7 +18,7 @@ contract WithDrawEtherSellerUserTest is BaseTest {
 
         uint256 amount_ = 2 ether;
         uint256 numberSeat = 15;
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
         vm.deal(sellerUser, 98 ether);
 

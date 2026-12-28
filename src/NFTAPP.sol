@@ -4,60 +4,20 @@ pragma solidity 0.8.30;
 
 import "../lib/openzeppelin-contracts/contracts/utils/Strings.sol";
 import "../src/NFTtoken.sol";
+import "../src/interface/INFTAPP.sol";
 import {console} from "forge-std/console.sol";
 import "../lib/openzeppelin-contracts/contracts/access/Ownable.sol";
 import {ReentrancyGuard} from "../lib/openzeppelin-contracts/contracts/utils/ReentrancyGuard.sol";
 import "../lib/openzeppelin-contracts/contracts/utils/Pausable.sol";
 
-contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
+contract NFTAPP is INFTAPP, Ownable, ReentrancyGuard, Pausable {
     // Variable
     NFTtoken nftToken;
     uint256 public maxSeat;
     uint256 public ownerBalance;
-    enum Zone {
-        General,
-        Executive,
-        VIP
-    }
     mapping(Zone => uint256) public zonePrice;
     mapping(uint256 => ticketInfo) public tickets;
     mapping(address => uint256) public sellerBalance;
-
-    struct ticketInfo {
-        bool resell;
-        bool checkIn;
-        Zone seatZone;
-        uint256 originalPrice;
-    }
-
-    // Error
-    error InvalidSeatNumber();
-    error IncorrectAmount();
-    error NotAvailable();
-    error TransferFail();
-    error AvailableSeat();
-    error IsNotTheOwner();
-    error TicketAlreadyRedeemed();
-    error SeatMustHaveOwner();
-    error SeatNotForSale();
-    error YouMustBeTheOwner();
-    error IncorrectVIPSeatZone();
-    error IncorrectExecutiveSeatZone();
-    error IncorrectGeneralSeatZone();
-
-    // Event
-    event buyTicketEvent(address user, string ticketText);
-    event setPricePerZoneEvent(Zone zone, uint256 newPrice);
-    event buyResellTicketEvent(
-        address seller,
-        address user,
-        uint256 seatNumber_,
-        uint256 sellerProceeds,
-        uint256 TotalResellPrice,
-        uint256 ownerComission
-    );
-    event setResellTicketEvent(uint256 numberSeat_, bool isForSale);
-    event redeemTicketEvent(address user, uint256 seatNumber_, bool isRedeem);
 
     constructor(
         address admin_,
@@ -80,7 +40,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
     /// @dev Follows the Checks-Effects-Interactions pattern. Validates seat availability, max seat limit, and payment before updating state and minting.
     /// @param seatNumber_ The unique seat number the buyer wants to purchase.
     /// @param zone_ The seating zone tier for the ticket (e.g., VIP, General).
-    function buyTicket(uint256 seatNumber_, Zone zone_) external payable whenNotPaused nonReentrant {
+    function buyTicket(uint256 seatNumber_, Zone zone_) external payable override whenNotPaused nonReentrant {
         uint256 ticketPrice = zonePrice[zone_];
         uint256 userEther = msg.value;
         // CEI Patterns
@@ -111,7 +71,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
 
     /// @notice Withdraws the entire Ether balance of the contract to the owner's address.
     /// @dev Restricted to the contract owner and protected against reentrancy. Reverts if the low-level transfer fails.
-    function withDrawEther() external onlyOwner nonReentrant {
+    function withDrawEther() external override onlyOwner nonReentrant {
         uint256 amount = ownerBalance;
 
         //CEI Pattern
@@ -128,7 +88,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
 
     /// @notice Withdraws the entire Ether balance of the contract to the seller's address.
     /// @dev Restricted to the contract owner and protected against reentrancy. Reverts if the low-level transfer fails.
-    function withDrawEtherSellerUser() external nonReentrant {
+    function withDrawEtherSellerUser() external override nonReentrant {
         uint256 amount = sellerBalance[msg.sender];
 
         //CEI Pattern
@@ -147,7 +107,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
     /// @dev Returns "General", "Executive", or "VIP" based on the provided enum value.
     /// @param zone_ The seating zone enum value to convert.
     /// @return The string representation of the seating zone.
-    function getZoneText(Zone zone_) public pure returns (string memory) {
+    function getZoneText(Zone zone_) public pure override returns (string memory) {
         return (zone_ == Zone.General) ? "General" : (zone_ == Zone.Executive) ? "Executive" : "VIP";
     }
 
@@ -155,7 +115,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
     /// @dev Verifies that the seat is already sold/owned and that the caller is the current NFT owner before updating state.
     /// @param numberSeat_ The unique seat number of the ticket to list or unlist for resale.
     /// @param isForSale True to list the ticket for resale, false to remove it from resale
-    function setResellTicket(uint256 numberSeat_, bool isForSale) external {
+    function setResellTicket(uint256 numberSeat_, bool isForSale) external override {
         require(!_isAvaliableSeat(numberSeat_), AvailableSeat());
         require(msg.sender == nftToken.getOwnerOf(numberSeat_), IsNotTheOwner());
 
@@ -167,7 +127,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
     /// @dev Restricted to the contract owner. Updates the zonePrice mapping and emits setPricePerZoneEvent.
     /// @param newPrice The new ticket price in wei for the specified zone.
     /// @param zone The seating zone enum value whose price is being updated.
-    function setPricePerZona(uint256 newPrice, Zone zone) external onlyOwner {
+    function setPricePerZona(uint256 newPrice, Zone zone) external override onlyOwner {
         zonePrice[zone] = newPrice;
         emit setPricePerZoneEvent(zone, newPrice);
     }
@@ -176,7 +136,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
     /// @dev Calculates a 5% markup over the base zone price for the total resale price, retains a 15% commission in the contract, and forwards the remaining proceeds to the seller.
     /// Follows the Checks-Effects-Interactions pattern.
     /// @param seatNumber_ The unique seat number of the ticket being purchased on resale.
-    function buyResellTicket(uint256 seatNumber_) external payable whenNotPaused nonReentrant {
+    function buyResellTicket(uint256 seatNumber_) external payable override whenNotPaused nonReentrant {
         require(seatNumber_ > 0 && seatNumber_ <= maxSeat, InvalidSeatNumber());
         require(!tickets[seatNumber_].checkIn, TicketAlreadyRedeemed());
         require(!_isAvaliableSeat(seatNumber_), SeatMustHaveOwner());
@@ -207,11 +167,6 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
         // (The 15% ownerCommission remains automatically in this contract's balance)
         nftToken.safeTransferFrom(seller, msg.sender, seatNumber_);
 
-        /**
-         * (bool success,) = seller.call{value: sellerProceeds}("");
-         *require(success, TransferFail());
-         */
-
         emit buyResellTicketEvent(seller, msg.sender, seatNumber_, sellerProceeds, TotalResellPrice, ownerComission);
     }
 
@@ -219,7 +174,7 @@ contract NFTAPP is Ownable, ReentrancyGuard, Pausable {
     /// @dev Verifies that the seat is already sold/owned and that the caller is the current NFT owner
     /// before updating state.
     /// @param seatNumber_ The unique number of the seat being redeemed.
-    function redeemTicket(uint256 seatNumber_) external {
+    function redeemTicket(uint256 seatNumber_) external override {
         require(!_isAvaliableSeat(seatNumber_), SeatMustHaveOwner());
         require(nftToken.getOwnerOf(seatNumber_) == msg.sender, YouMustBeTheOwner());
         require(!tickets[seatNumber_].checkIn, TicketAlreadyRedeemed());

@@ -3,7 +3,7 @@ pragma solidity 0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {BaseTest} from "../BaseTest.t.sol";
-import "../../src/NFTAPP.sol";
+import "../../src/interface/INFTAPP.sol";
 
 contract RedeemTicketTest is BaseTest {
     function testCanRedeemTicket_redeemTicket() public {
@@ -13,7 +13,7 @@ contract RedeemTicketTest is BaseTest {
         uint256 amount_ = 2 ether;
         uint256 seatNumber_ = 19;
         vm.deal(randomUser, 100 ether);
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
         nftApp.buyTicket{value: amount_}(seatNumber_, zone);
 
@@ -40,7 +40,7 @@ contract RedeemTicketTest is BaseTest {
         uint256 amount_ = 2 ether;
         uint256 seatNumber_ = 19;
         vm.deal(randomUser, 100 ether);
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
         nftApp.buyTicket{value: amount_}(seatNumber_, zone);
 
@@ -50,7 +50,7 @@ contract RedeemTicketTest is BaseTest {
         // 2- Redeem ticket
         nftApp.redeemTicket(seatNumber_);
 
-        vm.expectRevert(NFTAPP.TicketAlreadyRedeemed.selector);
+        vm.expectRevert(INFTAPP.TicketAlreadyRedeemed.selector);
         nftApp.redeemTicket(seatNumber_);
         vm.stopPrank();
     }
@@ -62,7 +62,7 @@ contract RedeemTicketTest is BaseTest {
         uint256 amount_ = 2 ether;
         uint256 seatNumber_ = 19;
         vm.deal(randomUser, 100 ether);
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
         nftApp.buyTicket{value: amount_}(seatNumber_, zone);
 
@@ -79,7 +79,7 @@ contract RedeemTicketTest is BaseTest {
     }
 
     function testSeatShouldHaveOwner_redeemTicket() public {
-        vm.expectRevert(NFTAPP.SeatMustHaveOwner.selector);
+        vm.expectRevert(INFTAPP.SeatMustHaveOwner.selector);
         nftApp.redeemTicket(35);
     }
 }

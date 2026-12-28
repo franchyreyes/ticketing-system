@@ -3,7 +3,7 @@ pragma solidity 0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {BaseTest} from "../BaseTest.t.sol";
-import "../../src/NFTAPP.sol";
+import "../../src/interface/INFTAPP.sol";
 
 contract ResellTicketTest is BaseTest {
     function testCanNotChangeWithoutBuyingFirst_resellTicket() public {
@@ -20,7 +20,7 @@ contract ResellTicketTest is BaseTest {
 
         uint256 amount_ = 2 ether;
         uint256 numberSeat_ = 19;
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
         vm.deal(randomUser, 100 ether);
 
@@ -30,7 +30,7 @@ contract ResellTicketTest is BaseTest {
         assertEq(address(nftApp).balance, amount_);
         vm.stopPrank();
 
-        vm.expectRevert(NFTAPP.IsNotTheOwner.selector);
+        vm.expectRevert(INFTAPP.IsNotTheOwner.selector);
         nftApp.setResellTicket(numberSeat_, true);
     }
 
@@ -40,7 +40,7 @@ contract ResellTicketTest is BaseTest {
 
         uint256 amount_ = 2 ether;
         uint256 numberSeat_ = 19;
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
         vm.deal(randomUser, 100 ether);
 

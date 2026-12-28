@@ -3,16 +3,17 @@ pragma solidity 0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {BaseTest} from "../BaseTest.t.sol";
-import "../../src/NFTAPP.sol";
+import "../../src/interface/INFTAPP.sol";
+import "../../lib/openzeppelin-contracts/contracts/utils/Pausable.sol";
 
 contract BuyResellTicketTest is BaseTest {
     function testSeatShouldHaveOwner_buyResellTicket() public {
-        vm.expectRevert(NFTAPP.SeatMustHaveOwner.selector);
+        vm.expectRevert(INFTAPP.SeatMustHaveOwner.selector);
         nftApp.buyResellTicket(35);
     }
 
     function testCanNotBuyWithMaxExceedSeat_buyResellTicket() public {
-        vm.expectRevert(NFTAPP.InvalidSeatNumber.selector);
+        vm.expectRevert(INFTAPP.InvalidSeatNumber.selector);
         nftApp.buyResellTicket(350);
     }
 
@@ -23,7 +24,7 @@ contract BuyResellTicketTest is BaseTest {
 
         uint256 numberSeat = 18;
         uint256 amount_ = 2 ether;
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
         vm.deal(randomUser, 100 ether);
 
@@ -33,7 +34,7 @@ contract BuyResellTicketTest is BaseTest {
         assertEq(address(nftApp).balance, amount_);
 
         // 2 - Buy a re-sale Ticket
-        vm.expectRevert(NFTAPP.SeatNotForSale.selector);
+        vm.expectRevert(INFTAPP.SeatNotForSale.selector);
         nftApp.buyResellTicket(numberSeat);
         vm.stopPrank();
     }
@@ -44,7 +45,7 @@ contract BuyResellTicketTest is BaseTest {
 
         uint256 amount_ = 2 ether;
         uint256 numberSeat = 15;
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
         vm.deal(randomUser, 2 ether);
 
@@ -54,7 +55,7 @@ contract BuyResellTicketTest is BaseTest {
         nftApp.setResellTicket(numberSeat, true);
 
         // 3 - Buy a resell Ticket
-        vm.expectRevert(NFTAPP.IncorrectAmount.selector);
+        vm.expectRevert(INFTAPP.IncorrectAmount.selector);
         nftApp.buyResellTicket(numberSeat);
         vm.stopPrank();
     }
@@ -65,7 +66,7 @@ contract BuyResellTicketTest is BaseTest {
 
         uint256 amount_ = 2 ether;
         uint256 numberSeat = 15;
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
         vm.deal(sellerUser, 98 ether);
 
@@ -103,7 +104,7 @@ contract BuyResellTicketTest is BaseTest {
         uint256 amount_ = 2 ether;
         uint256 seatNumber_ = 19;
         vm.deal(randomUser, 100 ether);
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
         nftApp.buyTicket{value: amount_}(seatNumber_, zone);
 
@@ -123,7 +124,7 @@ contract BuyResellTicketTest is BaseTest {
         // 3 -  Buy a Re-sale Ticket
         uint256 resellPrice = 2.1 ether;
 
-        vm.expectRevert(NFTAPP.TicketAlreadyRedeemed.selector);
+        vm.expectRevert(INFTAPP.TicketAlreadyRedeemed.selector);
         nftApp.buyResellTicket{value: resellPrice}(seatNumber_);
 
         vm.stopPrank();
@@ -140,7 +141,7 @@ contract BuyResellTicketTest is BaseTest {
 
         uint256 amount_ = 2 ether;
         uint256 numberSeat = 19;
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
         vm.deal(sellerUser, 98 ether);
 

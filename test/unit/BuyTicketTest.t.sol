@@ -3,15 +3,16 @@ pragma solidity 0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {BaseTest} from "../BaseTest.t.sol";
-import "../../src/NFTAPP.sol";
+import "../../src/interface/INFTAPP.sol";
+import "../../lib/openzeppelin-contracts/contracts/utils/Pausable.sol";
 
 contract BuyTicketTest is BaseTest {
     function testCanNotBuyTicketNotEnoughtEther_buyTicket() public {
         vm.startPrank(randomUser);
         vm.deal(randomUser, 0.01 ether);
 
-        vm.expectRevert(NFTAPP.IncorrectAmount.selector);
-        nftApp.buyTicket(35, NFTAPP.Zone.VIP);
+        vm.expectRevert(INFTAPP.IncorrectAmount.selector);
+        nftApp.buyTicket(35, INFTAPP.Zone.VIP);
 
         vm.stopPrank();
     }
@@ -21,7 +22,7 @@ contract BuyTicketTest is BaseTest {
         uint256 amount_ = 2 ether;
         vm.deal(randomUser, 100 ether);
         uint256 numberSeat = 19;
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
         nftApp.buyTicket{value: amount_}(numberSeat, zone);
 
@@ -35,7 +36,7 @@ contract BuyTicketTest is BaseTest {
         uint256 amount_ = 1 ether;
         vm.deal(randomUser, 100 ether);
         uint256 numberSeat = 25;
-        NFTAPP.Zone zone = NFTAPP.Zone.Executive;
+        INFTAPP.Zone zone = INFTAPP.Zone.Executive;
 
         nftApp.buyTicket{value: amount_}(numberSeat, zone);
 
@@ -49,7 +50,7 @@ contract BuyTicketTest is BaseTest {
         uint256 amount_ = 0.5 ether;
         vm.deal(randomUser, 100 ether);
         uint256 numberSeat = 70;
-        NFTAPP.Zone zone = NFTAPP.Zone.General;
+        INFTAPP.Zone zone = INFTAPP.Zone.General;
 
         nftApp.buyTicket{value: amount_}(numberSeat, zone);
 
@@ -63,9 +64,9 @@ contract BuyTicketTest is BaseTest {
         uint256 amount_ = 1 ether;
         vm.deal(randomUser, 100 ether);
         uint256 numberSeat = 70;
-        NFTAPP.Zone zone = NFTAPP.Zone.Executive;
+        INFTAPP.Zone zone = INFTAPP.Zone.Executive;
 
-        vm.expectRevert(NFTAPP.IncorrectExecutiveSeatZone.selector);
+        vm.expectRevert(INFTAPP.IncorrectExecutiveSeatZone.selector);
         nftApp.buyTicket{value: amount_}(numberSeat, zone);
 
         vm.stopPrank();
@@ -76,9 +77,9 @@ contract BuyTicketTest is BaseTest {
         uint256 amount_ = 2 ether;
         vm.deal(randomUser, 100 ether);
         uint256 numberSeat = 70;
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
-        vm.expectRevert(NFTAPP.IncorrectVIPSeatZone.selector);
+        vm.expectRevert(INFTAPP.IncorrectVIPSeatZone.selector);
         nftApp.buyTicket{value: amount_}(numberSeat, zone);
 
         vm.stopPrank();
@@ -89,9 +90,9 @@ contract BuyTicketTest is BaseTest {
         uint256 amount_ = 0.5 ether;
         vm.deal(randomUser, 100 ether);
         uint256 numberSeat = 5;
-        NFTAPP.Zone zone = NFTAPP.Zone.General;
+        INFTAPP.Zone zone = INFTAPP.Zone.General;
 
-        vm.expectRevert(NFTAPP.IncorrectGeneralSeatZone.selector);
+        vm.expectRevert(INFTAPP.IncorrectGeneralSeatZone.selector);
         nftApp.buyTicket{value: amount_}(numberSeat, zone);
 
         vm.stopPrank();
@@ -117,9 +118,9 @@ contract BuyTicketTest is BaseTest {
         vm.startPrank(randomUser);
         vm.deal(randomUser, 100 ether);
         uint256 numberSeat_ = 350;
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
-        vm.expectRevert(NFTAPP.InvalidSeatNumber.selector);
+        vm.expectRevert(INFTAPP.InvalidSeatNumber.selector);
         nftApp.buyTicket{value: 2 ether}(numberSeat_, zone);
         vm.stopPrank();
     }
@@ -128,11 +129,11 @@ contract BuyTicketTest is BaseTest {
         vm.startPrank(randomUser);
         vm.deal(randomUser, 100 ether);
         uint256 numberSeat_ = 19;
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
         nftApp.buyTicket{value: 2 ether}(numberSeat_, zone);
 
-        vm.expectRevert(NFTAPP.NotAvailable.selector);
+        vm.expectRevert(INFTAPP.NotAvailable.selector);
         nftApp.buyTicket{value: 2 ether}(numberSeat_, zone);
 
         vm.stopPrank();
@@ -144,7 +145,7 @@ contract BuyTicketTest is BaseTest {
 
         vm.deal(admin, 100 ether);
         uint256 numberSeat_ = 35;
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
         vm.expectRevert(Pausable.EnforcedPause.selector);
         nftApp.buyTicket{value: 2 ether}(numberSeat_, zone);
         vm.stopPrank();
@@ -161,7 +162,7 @@ contract BuyTicketTest is BaseTest {
         uint256 amount_ = 2 ether;
         vm.deal(randomUser, 100 ether);
         uint256 numberSeat = 19;
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
         nftApp.buyTicket{value: amount_}(numberSeat, zone);
 
@@ -180,17 +181,17 @@ contract BuyTicketTest is BaseTest {
         seatNumber = bound(seatNumber, 1, 100);
 
         // 3. Determinar zona y precio automáticamente según el asiento
-        NFTAPP.Zone zone;
+        INFTAPP.Zone zone;
         uint256 ticketPrice;
 
         if (seatNumber <= 20) {
-            zone = NFTAPP.Zone.VIP;
+            zone = INFTAPP.Zone.VIP;
             ticketPrice = 2 ether;
         } else if (seatNumber <= 50) {
-            zone = NFTAPP.Zone.Executive;
+            zone = INFTAPP.Zone.Executive;
             ticketPrice = 1 ether;
         } else {
-            zone = NFTAPP.Zone.General;
+            zone = INFTAPP.Zone.General;
             ticketPrice = 0.5 ether;
         }
 

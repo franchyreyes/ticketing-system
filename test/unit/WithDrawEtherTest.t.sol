@@ -3,8 +3,9 @@ pragma solidity 0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {BaseTest} from "../BaseTest.t.sol";
-import "../../src/NFTAPP.sol";
+import "../../src/interface/INFTAPP.sol";
 import "../mocks/RejectEther.sol";
+import "../../lib/openzeppelin-contracts/contracts/access/Ownable.sol";
 
 contract WithDrawEtherTest is BaseTest {
     function testCan_WithDrawEther() public {
@@ -12,7 +13,7 @@ contract WithDrawEtherTest is BaseTest {
         vm.startPrank(randomUser);
         vm.deal(randomUser, 100 ether);
         uint256 numberSeat_ = 19;
-        NFTAPP.Zone zone = NFTAPP.Zone.VIP;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
 
         nftApp.buyTicket{value: 2 ether}(numberSeat_, zone);
 
@@ -43,7 +44,7 @@ contract WithDrawEtherTest is BaseTest {
 
         // 2. Now badOwner is the owner and can call withDrawEther()
         vm.prank(address(badOwner));
-        vm.expectRevert(NFTAPP.IncorrectAmount.selector);
+        vm.expectRevert(INFTAPP.IncorrectAmount.selector);
         nftApp.withDrawEther();
     }
 
@@ -52,7 +53,7 @@ contract WithDrawEtherTest is BaseTest {
         uint256 amount_ = 0.5 ether;
         vm.deal(randomUser, 100 ether);
         uint256 numberSeat = 70;
-        NFTAPP.Zone zone = NFTAPP.Zone.General;
+        INFTAPP.Zone zone = INFTAPP.Zone.General;
 
         nftApp.buyTicket{value: amount_}(numberSeat, zone);
 
@@ -70,7 +71,7 @@ contract WithDrawEtherTest is BaseTest {
 
         // 2. Now badOwner is the owner and can call withDrawEther()
         vm.prank(address(badOwner));
-        vm.expectRevert(NFTAPP.TransferFail.selector);
+        vm.expectRevert(INFTAPP.TransferFail.selector);
         nftApp.withDrawEther();
     }
 
