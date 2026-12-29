@@ -17,6 +17,16 @@ contract BuyTicketTest is BaseTest {
         vm.stopPrank();
     }
 
+    function testRevertsWhenSendingExcessEther_buyTicket() public {
+        vm.startPrank(randomUser);
+        vm.deal(randomUser, 3 ether);
+
+        vm.expectRevert(INFTAPP.IncorrectAmount.selector);
+        nftApp.buyTicket(35, INFTAPP.Zone.VIP);
+
+        vm.stopPrank();
+    }
+
     function testCan_BuyTicket() public {
         vm.startPrank(randomUser);
         uint256 amount_ = 2 ether;

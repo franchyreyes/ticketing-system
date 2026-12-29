@@ -89,7 +89,7 @@ contract BuyResellTicketTest is BaseTest {
 
         // 5 - Assertions (Verificaciones)
         assertEq(nftToken.getOwnerOf(numberSeat), randomUser);
-        (bool resell,,,) = nftApp.tickets(numberSeat);
+        (bool resell,,,,,) = nftApp.tickets(numberSeat);
         assertFalse(resell);
         assertEq(sellerUser.balance, 96 ether);
         assert(nftApp.ownerBalance() == 2.315 ether);
@@ -112,11 +112,9 @@ contract BuyResellTicketTest is BaseTest {
         assertEq(address(nftApp).balance, amount_);
 
         // 2- Set to true for the Redeem Ticket process.
-        //bool beforeRedeemTicket = nftApp.checkIn(seatNumber_);
-        (, bool beforeRedeemTicket,,) = nftApp.tickets(seatNumber_);
+        (, bool beforeRedeemTicket,,,,) = nftApp.tickets(seatNumber_);
         nftApp.redeemTicket(seatNumber_);
-        (, bool AfterRedeemTicket,,) = nftApp.tickets(seatNumber_);
-        //bool AfterRedeemTicket = nftApp.checkIn(seatNumber_);
+        (, bool AfterRedeemTicket,,,,) = nftApp.tickets(seatNumber_);
 
         assert(beforeRedeemTicket != AfterRedeemTicket);
         assertTrue(AfterRedeemTicket);
@@ -166,7 +164,7 @@ contract BuyResellTicketTest is BaseTest {
 
         // 5 - Assertions (Verificaciones)
         assertEq(nftToken.getOwnerOf(numberSeat), randomUser);
-        (bool resell,,,) = nftApp.tickets(numberSeat);
+        (bool resell,,,,,) = nftApp.tickets(numberSeat);
         assertFalse(resell);
         assertEq(sellerUser.balance, 96 ether);
         assert(nftApp.ownerBalance() == 2.315 ether);

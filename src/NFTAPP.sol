@@ -62,7 +62,7 @@ contract NFTAPP is INFTAPP, Ownable, ReentrancyGuard, Pausable {
         string memory ticketText = string(abi.encodePacked("#", Strings.toString(seatNumber_), " ", nameZone));
 
         nftToken.setTokenURI(seatNumber_, ticketText);
-
+        tickets[seatNumber_].originalOwner = msg.sender;
         // 3 - Interactions
         nftToken.safeMint(msg.sender, seatNumber_);
 
@@ -120,6 +120,7 @@ contract NFTAPP is INFTAPP, Ownable, ReentrancyGuard, Pausable {
         require(msg.sender == nftToken.getOwnerOf(numberSeat_), IsNotTheOwner());
         require(!tickets[numberSeat_].checkIn, TicketAlreadyRedeemed());
 
+        tickets[numberSeat_].addToResaleUser = msg.sender;
         tickets[numberSeat_].resell = isForSale;
         emit setResellTicketEvent(numberSeat_, isForSale);
     }
@@ -142,6 +143,9 @@ contract NFTAPP is INFTAPP, Ownable, ReentrancyGuard, Pausable {
         require(!tickets[seatNumber_].checkIn, TicketAlreadyRedeemed());
         require(!_isAvaliableSeat(seatNumber_), SeatMustHaveOwner());
         require(tickets[seatNumber_].resell, SeatNotForSale());
+        require(
+            tickets[seatNumber_].originalOwner == tickets[seatNumber_].addToResaleUser, ShoundChangeStatusResellTicket()
+        );
 
         uint256 resellFeePercetage = 5;
         uint256 ownerFeePercetage = 15;
@@ -163,7 +167,7 @@ contract NFTAPP is INFTAPP, Ownable, ReentrancyGuard, Pausable {
         ownerBalance = ownerBalance + ownerComission;
         address seller = nftToken.getOwnerOf(seatNumber_);
         sellerBalance[seller] = sellerBalance[seller] + sellerProceeds;
-
+        tickets[seatNumber_].originalOwner = msg.sender;
         // 4. Interactions: transfer NFT and pay the seller
         // (The 15% ownerCommission remains automatically in this contract's balance)
         nftToken.safeTransferFrom(seller, msg.sender, seatNumber_);

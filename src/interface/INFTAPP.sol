@@ -15,6 +15,8 @@ interface INFTAPP {
         bool checkIn;
         Zone seatZone;
         uint256 originalPrice;
+        address originalOwner;
+        address addToResaleUser;
     }
 
     // Error
@@ -31,6 +33,7 @@ interface INFTAPP {
     error IncorrectVIPSeatZone();
     error IncorrectExecutiveSeatZone();
     error IncorrectGeneralSeatZone();
+    error ShoundChangeStatusResellTicket();
 
     // Event
     event buyTicketEvent(address user, string ticketText);

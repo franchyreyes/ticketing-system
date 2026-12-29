@@ -74,9 +74,9 @@ contract ResellTicketTest is BaseTest {
         // 2 - Set to true for the resale process.
         bool isForSale = true;
 
-        (bool beforeSetResellTicket,,,) = nftApp.tickets(numberSeat_);
+        (bool beforeSetResellTicket,,,,,) = nftApp.tickets(numberSeat_);
         nftApp.setResellTicket(numberSeat_, isForSale);
-        (bool AfterSetResellTicket,,,) = nftApp.tickets(numberSeat_);
+        (bool AfterSetResellTicket,,,,,) = nftApp.tickets(numberSeat_);
 
         assert(beforeSetResellTicket != AfterSetResellTicket);
         assert(AfterSetResellTicket == isForSale);

@@ -12,6 +12,33 @@ contract WithDrawEtherSellerUserTest is BaseTest {
         nftApp.withDrawEtherSellerUser();
     }
 
+    function testRevertWhenWithdrawFails_withDrawEtherSellerUser() public {
+        vm.startPrank(randomUser);
+        uint256 amount_ = 0.5 ether;
+        vm.deal(randomUser, 100 ether);
+        uint256 numberSeat = 70;
+        INFTAPP.Zone zone = INFTAPP.Zone.General;
+
+        nftApp.buyTicket{value: amount_}(numberSeat, zone);
+
+        assert(randomUser.balance == 99.5 ether);
+        assertEq(address(nftApp).balance, amount_);
+        vm.stopPrank();
+
+        RejectEther badOwner = new RejectEther();
+
+        // 1. Check who the current owner is and prank with that account
+        address currentOwner = nftApp.owner();
+
+        vm.prank(currentOwner);
+        nftApp.transferOwnership(address(badOwner));
+
+        // 2. Now badOwner is the owner and can call withDrawEther()
+        vm.prank(address(badOwner));
+        vm.expectRevert(INFTAPP.TransferFail.selector);
+        nftApp.withDrawEther();
+    }
+
     function testCanCorrectlyWithDraw_withDrawEtherSellerUser() public {
         // 1 - Buy a Ticket
         vm.startPrank(sellerUser);
@@ -41,7 +68,7 @@ contract WithDrawEtherSellerUserTest is BaseTest {
 
         // 5 - Assertions (Verificaciones)
         assertEq(nftToken.getOwnerOf(numberSeat), randomUser);
-        (bool resell,,,) = nftApp.tickets(numberSeat);
+        (bool resell,,,,,) = nftApp.tickets(numberSeat);
         assertFalse(resell);
         assertEq(sellerUser.balance, 96 ether);
         assert(nftApp.ownerBalance() == 2.315 ether);
