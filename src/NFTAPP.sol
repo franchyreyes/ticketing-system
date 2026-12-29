@@ -118,6 +118,7 @@ contract NFTAPP is INFTAPP, Ownable, ReentrancyGuard, Pausable {
     function setResellTicket(uint256 numberSeat_, bool isForSale) external override {
         require(!_isAvaliableSeat(numberSeat_), AvailableSeat());
         require(msg.sender == nftToken.getOwnerOf(numberSeat_), IsNotTheOwner());
+        require(!tickets[numberSeat_].checkIn, TicketAlreadyRedeemed());
 
         tickets[numberSeat_].resell = isForSale;
         emit setResellTicketEvent(numberSeat_, isForSale);

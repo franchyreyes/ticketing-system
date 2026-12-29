@@ -13,6 +13,28 @@ contract ResellTicketTest is BaseTest {
         nftApp.setResellTicket(numberSeat_, isForSale);
     }
 
+    function testCanNotChangeStatusResellTicketWithAlreadyRedeemTicket_resellTicket() public {
+        vm.startPrank(randomUser);
+
+        uint256 amount_ = 2 ether;
+        uint256 numberSeat_ = 19;
+        INFTAPP.Zone zone = INFTAPP.Zone.VIP;
+
+        vm.deal(randomUser, 100 ether);
+
+        nftApp.buyTicket{value: amount_}(numberSeat_, zone);
+
+        assert(randomUser.balance == 98 ether);
+        assertEq(address(nftApp).balance, amount_);
+
+        // 2 - Redeem Ticket
+        nftApp.redeemTicket(numberSeat_);
+
+        // 3 - Set Status ResellTicket
+        vm.expectRevert(INFTAPP.TicketAlreadyRedeemed.selector);
+        nftApp.setResellTicket(numberSeat_, true);
+    }
+
     function testCanNotChangeWithNotOwner_resellTicket() public {
         // 1 - Buy a Ticket
 
