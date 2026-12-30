@@ -36,18 +36,18 @@ interface INFTAPP {
     error ShoundChangeStatusResellTicket();
 
     // Event
-    event buyTicketEvent(address user, string ticketText);
+    event buyTicketEvent(address indexed user, string ticketText);
     event setPricePerZoneEvent(Zone zone, uint256 newPrice);
     event buyResellTicketEvent(
-        address seller,
-        address user,
-        uint256 seatNumber,
+        address indexed seller,
+        address indexed user,
+        uint256 indexed seatNumber,
         uint256 sellerProceeds,
         uint256 TotalResellPrice,
         uint256 ownerComission
     );
-    event setResellTicketEvent(uint256 numberSeat, bool isForSale);
-    event redeemTicketEvent(address user, uint256 seatNumber, bool isRedeem);
+    event setResellTicketEvent(uint256 indexed numberSeat, bool isForSale);
+    event redeemTicketEvent(address indexed user, uint256 indexed seatNumber, bool isRedeem);
 
     // Functions
     function buyTicket(uint256 seatNumber_, Zone zone_) external payable;
